@@ -1,0 +1,31 @@
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  resourceGroup: gaurav.purohit-rg
+  workspace: Contoso
+
+jobs:
+  - job: validate
+    displayName: Validate files
+    steps:
+      - script: test -f deploy/model.yml && echo "model.yml found"
+        displayName: Check deployment file
+
+  - job: deploy
+    displayName: Deploy
+    dependsOn: validate
+    steps:
+      - task: AzureCLI@2
+        displayName: Deploy model asset
+        inputs:
+          azureSubscription: 'contoso-rg-connection'
+          scriptType: bash
+          scriptLocation: inlineScript
+          inlineScript: |
+            az extension add --name ml --yes
+            az ml model create --file deploy/model.yml \
+              --resource-group $(resourceGroup) \
+              --workspace-name $(workspace)
